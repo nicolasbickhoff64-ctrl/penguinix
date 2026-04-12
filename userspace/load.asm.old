@@ -1,0 +1,48 @@
+bits 32
+global load_and_jump
+
+section .text
+load_and_jump:
+    ; parâmetros empilhados pelo C (right-to-left)
+    ; [esp+0] = eip (último)
+    ; [esp+4] = cs
+    ; [esp+8] = ss
+    ; [esp+12] = user_esp
+    ; ...
+    ; vamos pop todos na ordem inversa do push do C
+
+    pop eax            ; cr3
+    mov cr3, eax       ; carregar CR3
+
+    pop ax             ; ds
+    mov ds, ax
+    pop ax             ; es
+    mov es, ax
+    pop ax             ; fs
+    mov fs, ax
+    pop ax             ; gs
+    mov gs, ax
+
+    pop eax            ; eax
+    pop ebx            ; ebx
+    pop ecx            ; ecx
+    pop edx            ; edx
+    pop edi            ; edi
+    pop esi            ; esi
+    pop ebp            ; ebp
+
+    pop eax            ; user_esp
+    pop ax             ; ss
+    push eax
+    push ax
+
+    pop eax            ; eflags
+    push eax
+
+    pop ax             ; cs
+    pop eax            ; eip
+    push ax
+    push eax
+
+    iret               ; switch para user mode
+	

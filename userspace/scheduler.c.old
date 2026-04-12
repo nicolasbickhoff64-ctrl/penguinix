@@ -1,0 +1,42 @@
+#include "pid.h"
+#include "regs.h"
+#include <stdint.h>
+#include <sys/types.h>
+#include <stddef.h>
+#include "string.h"
+
+void restaurar_contexto(process_t *p) {
+    current_process = p;
+    uint32_t cr3 = (uint32_t)p->cr3;
+    uint16_t ds = p->regs.ds;
+    uint16_t es = p->regs.es;
+    uint16_t fs = p->regs.fs;
+    uint16_t gs = p->regs.gs;
+
+    load_and_jump(cr3, ds, es, fs, gs, p->regs.eax, p->regs.ebx, p->regs.ecx, p->regs.edx, p->regs.edi, p->regs.esi, p->regs.ebp, p->regs.user_esp, (uint16_t)p->regs.ss, (uint16_t)p->regs.cs, p->regs.eip);
+}
+
+process_t *clone_process(process_t *p) {
+     pid_t pid = p->pid + 1;
+     if (pid >= 16384) { return NULL; }
+     memcpy(&process[pid], p);
+     processes++;
+     return &process[pid];
+}
+
+void scheduler() {
+    while (1) {
+        for (int i = 0; i < processes; i++) {
+            if (process[i].status == READY) {
+                restaurar_contexto(&process[i]);
+            } else if (process[i].status == BLOCKED) {
+                if (process[i].waiting_pid_done) {
+                    process[i].waiting_pid = 0;
+                    process[i].waiting_pid_done = 0;
+                    process[i].status = READY;
+                }
+            }
+        }
+        asm volatile ("hlt");
+    }
+}
