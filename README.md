@@ -41,3 +41,7 @@ be abi-compatible with linux i686
 # [ ] GUI
 # [ ] Desktop env
 # [ ] ARM64
+
+
+## Notes
+This repo is archived.
